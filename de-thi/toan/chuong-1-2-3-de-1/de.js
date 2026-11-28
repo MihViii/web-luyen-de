@@ -9,7 +9,7 @@ themDe({
   moTa: "",
   thoiGian: 90, // phút
   diemPhan1: 0.2727,
-  diemPhan3: 0.4825,
+  diemPhan3: 0.4286,
   pdf: "de.pdf", // file học sinh bấm "Tải đề" nhận được
 
   phan1: [
