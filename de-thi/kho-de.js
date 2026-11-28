@@ -51,7 +51,28 @@ const KHO_DE = [
     "de": [
       "toan-chuong-1-2-3-de-1",
       "toan-chuong-1-2-3-de-2",
-      "toan-chuong-1-2-3-de-3"
+      "toan-chuong-1-2-3-de-3",
+      "toan-chuong-1-2-3-de-4",
+      "toan-chuong-1-2-3-de-5",
+      "toan-chuong-1-2-3-de-6",
+      "toan-chuong-1-2-3-de-7",
+      "toan-chuong-1-2-3-de-8",
+      "toan-chuong-1-2-3-de-9",
+      "toan-chuong-1-2-3-de-10",
+      "toan-chuong-1-2-3-de-11",
+      "toan-chuong-1-2-3-de-12",
+      "toan-chuong-1-2-3-de-13",
+      "toan-chuong-1-2-3-de-14",
+      "toan-chuong-1-2-3-de-15",
+      "toan-chuong-1-2-3-de-16",
+      "toan-chuong-1-2-3-de-17",
+      "toan-chuong-1-2-3-de-18",
+      "toan-chuong-1-2-3-de-19",
+      "toan-chuong-1-2-3-de-20",
+      "toan-chuong-1-2-3-de-21",
+      "toan-chuong-1-2-3-de-22",
+      "toan-chuong-1-2-3-de-23",
+      "toan-chuong-1-2-3-de-24"
     ],
     "con": []
   }
