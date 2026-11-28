@@ -24,5 +24,10 @@ const CAU_HINH = {
     "Võ Chí Khoa",
     "Võ Phạm Tường Giang",
     "Thanh Thư"
-  ]
+  ],
+
+  // Tên gọi khác / biệt danh học sinh hay gõ kèm hoặc gõ thay tên thật. Trang admin gộp về tên chính.
+  TEN_GOI_KHAC: {
+    "Phạm Mỹ Anh": ["Mary"]
+  }
 };

@@ -126,11 +126,32 @@ function batDauHienThi() {
   $("loc-thu-muc").innerHTML = `<option value="">Tất cả thư mục (${tatCaKetQua.length} lượt)</option>` + luaChon.join("") +
     (chuaXep.size ? `<option value="${LOC_CHUA_XEP}">Chưa xếp thư mục (${soLuot(chuaXep)} lượt)</option>` : "");
   if ([...$("loc-thu-muc").options].some((o) => o.value === cu)) $("loc-thu-muc").value = cu; // tải lại vẫn giữ lựa chọn
+  veLocHocSinh();
   $("noi-dung").hidden = false;
   veLai();
 }
 
+// Ô Học sinh: học sinh trong danh sách (đúng thứ tự trong config, kể cả em chưa làm lần nào),
+// sau đó là các tên khác có trong dữ liệu mà không gom được về danh sách
+function veLocHocSinh() {
+  const hocSinh = new Map(); // khóa -> { ten, soLuot }
+  (CAU_HINH.DANH_SACH_HOC_SINH || []).forEach((ten) => hocSinh.set(khoaHocSinh({ hoTen: ten }), { ten, soLuot: 0 }));
+  const tenKhac = new Map();
+  tatCaKetQua.forEach((r) => {
+    const khoa = khoaHocSinh(r);
+    if (!hocSinh.has(khoa) && !tenKhac.has(khoa)) tenKhac.set(khoa, { ten: String(r.hoTen ?? "").trim() || "(không tên)", soLuot: 0 });
+    (hocSinh.get(khoa) || tenKhac.get(khoa)).soLuot++;
+  });
+  const khac = [...tenKhac.entries()].sort((a, b) => a[1].ten.localeCompare(b[1].ten, "vi"));
+  const o = ([khoa, hs]) => `<option value="${anToan(khoa)}">${anToan(hs.ten)} (${hs.soLuot} lượt)</option>`;
+  const cu = $("loc-hoc-sinh").value;
+  $("loc-hoc-sinh").innerHTML = `<option value="">Tất cả học sinh</option>` + [...hocSinh.entries()].map(o).join("") +
+    (khac.length ? `<optgroup label="Tên khác">${khac.map(o).join("")}</optgroup>` : "");
+  if ([...$("loc-hoc-sinh").options].some((x) => x.value === cu)) $("loc-hoc-sinh").value = cu;
+}
+
 $("loc-thu-muc").addEventListener("change", veLai);
+$("loc-hoc-sinh").addEventListener("change", veLai);
 $("loc-tim").addEventListener("input", veLai);
 $("bang").closest("table").querySelector("thead").addEventListener("click", (e) => {
   const th = e.target.closest("th[data-sap]");
@@ -149,10 +170,11 @@ function chuanHoaTen(ten) {
   const vao = chu(ten);
   if (!vao.length) return ten;
   const vaoLien = vao.join("");
+  const tenKhac = CAU_HINH.TEN_GOI_KHAC || {};
   const khop = ds.filter((chuan) => {
-    const c = chu(chuan), cLien = c.join("");
+    const c = [...chu(chuan), ...(tenKhac[chuan] || []).flatMap(chu)], cLien = chu(chuan).join("");
     return vaoLien === cLien
-      || vao.every((t) => c.includes(t))                         // gõ thiếu chữ / đảo thứ tự: "Anh", "Mỹ Anh", "Giang Võ"
+      || vao.every((t) => c.includes(t))                         // gõ thiếu chữ / đảo thứ tự / kèm tên gọi khác: "Anh", "Giang Võ", "Mỹ Anh Mary"
       || (vaoLien.length >= 4 && cLien.endsWith(vaoLien));       // gõ dính liền: "myanh", "tuonggiang"
   });
   return khop.length === 1 ? khop[0] : String(ten ?? "").trim().replace(/\s+/g, " ");
@@ -170,8 +192,10 @@ function chuanHoaTenTatCa() {
 function locDuLieu() {
   const cacDe = deTheoThuMuc($("loc-thu-muc").value);
   const tim = boDau($("loc-tim").value.trim());
+  const hocSinh = $("loc-hoc-sinh").value;
   return tatCaKetQua.filter((r) =>
     (!cacDe || cacDe.has(r.maDe)) &&
+    (!hocSinh || khoaHocSinh(r) === hocSinh) &&
     (!tim || boDau(`${r.hoTen} ${r.hoTenGoc || ""} ${r.tenDe}`).includes(tim)));
 }
 
