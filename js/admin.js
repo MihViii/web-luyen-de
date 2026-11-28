@@ -19,9 +19,18 @@ let daThemLichSu = false;  // đã pushState chưa, để nút Back của trình
 // Điểm trung bình có thể dài (7.333333) -> làm tròn 2 chữ số, đổi dấu chấm thành phẩy
 const vietDiem = (x, chuSo = 2) => vietSo(Math.round(x * 10 ** chuSo) / 10 ** chuSo);
 const phutGiay = (g) => `${Math.floor(g / 60)}:${String(Math.round(g % 60)).padStart(2, "0")}`;
-const ngayGio = (iso) => {
-  const d = new Date(iso);
-  return isNaN(d) ? iso : d.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+// Đổi "nộp lúc" ra mốc thời gian (ms). Nhận cả ISO lẫn chữ kiểu "28/11/2026 14:05:03" (ô Sheet không phải dạng ngày)
+const thoiDiem = (giaTri) => {
+  const m = String(giaTri ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+  const t = new Date(giaTri).getTime();
+  return isNaN(t) ? 0 : t;
+};
+const ngayGio = (giaTri) => {
+  const t = thoiDiem(giaTri);
+  if (!t) return giaTri;
+  const d = new Date(t), hai = (n) => String(n).padStart(2, "0");
+  return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()} ${hai(d.getHours())}:${hai(d.getMinutes())}`;
 };
 
 /* ---------- Tải dữ liệu ---------- */
@@ -35,6 +44,7 @@ $("form-mat-khau").addEventListener("submit", async (e) => {
     tt.textContent = "Chưa có link Apps Script trong js/config.js. Đang hiện dữ liệu mẫu.";
     await DE_DA_TAI; // dữ liệu mẫu dựa trên đề đầu tiên
     tatCaKetQua = taoDuLieuMau();
+    chuanHoaTenTatCa();
     chamLaiTatCa();
     batDauHienThi();
     return;
@@ -47,6 +57,7 @@ $("form-mat-khau").addEventListener("submit", async (e) => {
     if (!duLieu.ok) throw new Error(duLieu.loi);
     await DE_DA_TAI; // cần đề (đáp án, ảnh) để xem lại bài làm
     tatCaKetQua = duLieu.ketQua;
+    chuanHoaTenTatCa();
     chamLaiTatCa();
     tt.textContent = `Đã tải ${tatCaKetQua.length} lượt làm bài`;
     // Code.gs cũ chưa trả về bài làm: nhắc cập nhật
@@ -128,6 +139,32 @@ $("bang").closest("table").querySelector("thead").addEventListener("click", (e) 
   veLai();
 });
 
+/* ---------- Chuẩn hóa tên học sinh ---------- */
+
+// Học sinh tự gõ tên mỗi lần một kiểu ("my anh", "Mỹ Anh", "PHAM MY ANH", "tuonggiang"...):
+// đưa về đúng tên trong CAU_HINH.DANH_SACH_HOC_SINH. Chỉ đổi khi khớp đúng một học sinh, không chắc thì giữ nguyên.
+function chuanHoaTen(ten) {
+  const ds = CAU_HINH.DANH_SACH_HOC_SINH || [];
+  const chu = (s) => boDau(String(s ?? "")).replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  const vao = chu(ten);
+  if (!vao.length) return ten;
+  const vaoLien = vao.join("");
+  const khop = ds.filter((chuan) => {
+    const c = chu(chuan), cLien = c.join("");
+    return vaoLien === cLien
+      || vao.every((t) => c.includes(t))                         // gõ thiếu chữ / đảo thứ tự: "Anh", "Mỹ Anh", "Giang Võ"
+      || (vaoLien.length >= 4 && cLien.endsWith(vaoLien));       // gõ dính liền: "myanh", "tuonggiang"
+  });
+  return khop.length === 1 ? khop[0] : String(ten ?? "").trim().replace(/\s+/g, " ");
+}
+
+function chuanHoaTenTatCa() {
+  tatCaKetQua.forEach((r) => {
+    const moi = chuanHoaTen(r.hoTen);
+    if (moi !== r.hoTen) { r.hoTenGoc = r.hoTen; r.hoTen = moi; }
+  });
+}
+
 /* ---------- Vẽ ---------- */
 
 function locDuLieu() {
@@ -135,7 +172,7 @@ function locDuLieu() {
   const tim = boDau($("loc-tim").value.trim());
   return tatCaKetQua.filter((r) =>
     (!cacDe || cacDe.has(r.maDe)) &&
-    (!tim || boDau(`${r.hoTen} ${r.lop} ${r.tenDe}`).includes(tim)));
+    (!tim || boDau(`${r.hoTen} ${r.hoTenGoc || ""} ${r.tenDe}`).includes(tim)));
 }
 
 function veLai() {
@@ -191,14 +228,13 @@ function veTongHop(ds) {
   const cot = cotTongHop($("loc-thu-muc").value, ds);
 
   const theoHs = new Map();
-  [...ds].sort((a, b) => String(a.nopLuc).localeCompare(String(b.nopLuc))).forEach((r) => {
+  [...ds].sort((a, b) => thoiDiem(a.nopLuc) - thoiDiem(b.nopLuc)).forEach((r) => {
     const khoa = khoaHocSinh(r);
-    if (!theoHs.has(khoa)) theoHs.set(khoa, { ten: "", lop: "", theoDe: new Map() });
+    if (!theoHs.has(khoa)) theoHs.set(khoa, { ten: "", theoDe: new Map() });
     const hs = theoHs.get(khoa);
-    // Tên: lấy cách viết đầy đủ nhất (nhiều chữ có dấu, viết hoa hơn), hòa thì lấy lần mới hơn. Lớp: lần mới nhất có ghi.
+    // Tên: lấy cách viết đầy đủ nhất (nhiều chữ có dấu, viết hoa hơn), hòa thì lấy lần mới hơn
     const doDayDu = (ten) => [...String(ten)].filter((c) => boDau(c) !== c || c !== c.toLowerCase()).length;
     if (doDayDu(r.hoTen) >= doDayDu(hs.ten)) hs.ten = r.hoTen;
-    if (r.lop) hs.lop = r.lop;
     if (!hs.theoDe.has(r.maDe)) hs.theoDe.set(r.maDe, []);
     hs.theoDe.get(r.maDe).push(r);
   });
@@ -217,7 +253,7 @@ function veTongHop(ds) {
     <div class="cuon-ngang">
       <table class="bang-tong-hop">
         <thead><tr>
-          <th>Học sinh</th><th>Lớp</th><th class="so">Đã làm</th>
+          <th>Học sinh</th><th class="so">Đã làm</th>
           ${cot.map((c) => `<th class="so">${anToan(c.ten)}</th>`).join("")}
         </tr></thead>
         <tbody>${hang.map((hs) => {
@@ -225,7 +261,6 @@ function veTongHop(ds) {
           return `
             <tr>
               <td>${anToan(hs.ten)}</td>
-              <td>${anToan(hs.lop)}</td>
               <td class="so"><b class="${soDaLam === cot.length ? "mau-dung" : ""}">${soDaLam}/${cot.length}</b></td>
               ${cot.map((c) => `<td class="so">${oDiem(hs.theoDe.get(c.id))}</td>`).join("")}
             </tr>`;
@@ -244,7 +279,8 @@ function veBang(ds) {
   const { cot, giam } = sapXep;
   const sx = [...ds].sort((a, b) => {
     const x = a[cot], y = b[cot];
-    const kq = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "vi");
+    const kq = cot === "nopLuc" ? thoiDiem(x) - thoiDiem(y)
+      : typeof x === "number" ? x - y : String(x).localeCompare(String(y), "vi");
     return giam ? -kq : kq;
   });
   dsDangHien = sx;
@@ -254,8 +290,7 @@ function veBang(ds) {
   $("bang").innerHTML = sx.length ? sx.map((r, i) => `
     <tr data-i="${i}">
       <td>${anToan(ngayGio(r.nopLuc))}</td>
-      <td>${anToan(r.hoTen)}</td>
-      <td>${anToan(r.lop)}</td>
+      <td${r.hoTenGoc ? ` title="Học sinh gõ: ${anToan(r.hoTenGoc)}"` : ""}>${anToan(r.hoTen)}</td>
       <td>${anToan(r.tenDe)}</td>
       <td class="so"><b>${vietDiem(r.diem)}</b>${dauChamLai(r)}</td>
       <td class="so">${vietDiem(r.diem1)}</td>
@@ -264,7 +299,7 @@ function veBang(ds) {
       <td class="so">${phutGiay(r.giayDaLam)}</td>
       <td><button type="button" class="nut nut-nho">Xem bài</button></td>
     </tr>`).join("")
-    : `<tr><td colspan="10" class="trong">Chưa có bài nộp nào khớp bộ lọc.</td></tr>`;
+    : `<tr><td colspan="9" class="trong">Chưa có bài nộp nào khớp bộ lọc.</td></tr>`;
 }
 
 // Bấm vào dòng nào (hoặc nút "Xem bài") thì mở bài làm của dòng đó
@@ -285,7 +320,7 @@ function moBai(viTri) {
   viTriDangXem = viTri;
 
   $("xb-de").textContent = [r.mon, r.tenDe].filter(Boolean).join(" · ");
-  $("xb-ten").textContent = r.hoTen + (r.lop ? " · " + r.lop : "");
+  $("xb-ten").textContent = r.hoTen;
   $("xb-vi-tri").textContent = `Bài ${viTri + 1}/${dsDangHien.length}`;
   $("nut-bai-truoc").disabled = viTri === 0;
   $("nut-bai-sau").disabled = viTri === dsDangHien.length - 1;
@@ -1152,7 +1187,7 @@ function taoDuLieuMau() {
     const kq = chamBai(de, baiLam);
     return {
       nopLuc: new Date(Date.now() - k * 3600e3).toISOString(),
-      hoTen, lop: k % 2 ? "12A1" : "12A2", maDe: de.id, tenDe: de.ten, mon: de.mon,
+      hoTen, maDe: de.id, tenDe: de.ten, mon: de.mon,
       diem: kq.tong, diem1: kq.diem1, diem2: kq.diem2, diem3: kq.diem3,
       diemToiDa: diemToiDa(de), giayDaLam: 3600 + k * 400,
       chiTiet: kq.chiTiet, baiLam

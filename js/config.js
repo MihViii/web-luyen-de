@@ -13,5 +13,16 @@ const CAU_HINH = {
   //   false: chỉ biết câu nào đúng, câu nào sai (Phần II chỉ biết số ý đúng của cả câu)
   //   true : thấy đáp án đúng, lời giải từng câu
   // Trang admin luôn thấy đủ đáp án.
-  HIEN_DAP_AN_CHO_HOC_SINH: false
+  HIEN_DAP_AN_CHO_HOC_SINH: false,
+
+  // Danh sách học sinh. Học sinh chọn tên trong danh sách này thay vì tự gõ.
+  // Trang admin cũng gom các kiểu tên tự gõ cũ (thiếu dấu, chỉ gõ tên, viết hoa lung tung...) về đúng tên ở đây.
+  // Có học sinh mới thì thêm tên vào. Để trống [] thì học sinh tự gõ tên như cũ.
+  DANH_SACH_HOC_SINH: [
+    "Phạm Mỹ Anh",
+    "Trần Phương Bình",
+    "Võ Chí Khoa",
+    "Võ Phạm Tường Giang",
+    "Thanh Thư"
+  ]
 };

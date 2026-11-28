@@ -95,7 +95,7 @@ button { cursor: pointer; }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .hop-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
-.hop-form input {
+.hop-form input, .hop-form select {
   padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-weight: 400;
 }
 .hop-form .goi-y { margin: 0; font-size: 14px; color: var(--muted); }

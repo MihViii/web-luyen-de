@@ -140,8 +140,24 @@ function moManThongTin() {
     `${de.phan3.length} câu trả lời ngắn. Thời gian ${de.thoiGian} phút, hết giờ bài tự nộp.` +
     (de.pdf ? " Bấm Bắt đầu làm bài thì mới tải được file PDF của đề." : "");
   $("loi-thong-tin").hidden = true;
+  veOHoTen();
   hienMan("man-thong-tin");
   $("o-ho-ten").focus();
+}
+
+// Có danh sách học sinh trong config thì cho chọn tên (để tên luôn viết một kiểu), không thì tự gõ
+function veOHoTen() {
+  const ds = CAU_HINH.DANH_SACH_HOC_SINH || [];
+  const o = $("o-ho-ten");
+  if (!ds.length || o.tagName === "SELECT") return;
+  const chon = document.createElement("select");
+  chon.id = "o-ho-ten";
+  chon.required = true;
+  chon.innerHTML = `<option value="">Chọn tên của bạn</option>` +
+    ds.map((ten) => `<option>${anToan(ten)}</option>`).join("");
+  const nhoTen = localStorage.getItem("tenHocSinh");
+  if (ds.includes(nhoTen)) chon.value = nhoTen;
+  o.replaceWith(chon);
 }
 
 $("nut-quay-lai").addEventListener("click", () => hienMan("man-chon-de"));
@@ -151,7 +167,8 @@ $("form-thong-tin").addEventListener("submit", (e) => {
   const hoTen = $("o-ho-ten").value.trim();
   if (!hoTen) { $("loi-thong-tin").hidden = false; return; }
   trangThai.hoTen = hoTen;
-  trangThai.lop = $("o-lop").value.trim();
+  trangThai.lop = "";
+  try { localStorage.setItem("tenHocSinh", hoTen); } catch {}
   batDauLamBai();
 });
 
