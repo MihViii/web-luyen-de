@@ -21,9 +21,7 @@ const CAU_HINH = {
   DANH_SACH_HOC_SINH: [
     "Phạm Mỹ Anh",
     "Trần Phương Bình",
-    "Võ Chí Khoa",
-    "Võ Phạm Tường Giang",
-    "Thanh Thư"
+    "Võ Phạm Tường Giang"
   ],
 
   // Tên gọi khác / biệt danh học sinh hay gõ kèm hoặc gõ thay tên thật. Trang admin gộp về tên chính.
