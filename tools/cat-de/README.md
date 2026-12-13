@@ -7,7 +7,18 @@ Công cụ tự tìm chữ **"Câu"** in đậm ở lề trái, cắt mỗi câu
 Chạy trên **máy Mac** (dùng PDFKit và Vision có sẵn của macOS), cần `python3` với `numpy` và `Pillow`.
 Mọi lệnh chạy từ thư mục gốc của repo.
 
+> Cách nhanh nhất: trong Claude Code gõ **/tao-de** rồi gửi file đề. Claude hỏi tên đề, thư mục, lo đáp án,
+> cắt đề và đưa lên GitHub (xem `.claude/skills/tao-de/SKILL.md`). Phần dưới là cách chạy tay.
+
 ## Các bước
+
+### 0. Dò thử (không ghi gì)
+
+```bash
+python3 tools/cat-de/cat_de.py do --de "<file đề.pdf>"
+```
+In số câu dò được từng phần và trang bắt đầu đáp án/lời giải nếu file đề có kèm đáp án.
+Một file lẻ thì không cần `{n}` và không cần số đề ở cuối lệnh (khi đó số đề là `1`, khoá trong file đáp án là `"1"`).
 
 ### 1. Lấy đáp án từ file ĐA
 
@@ -41,6 +52,9 @@ python3 tools/cat-de/cat_de.py cat --de "/Users/minhviii/Documents/Gia sư/Toán
 - `--thu-muc`: thư mục đề trong `de-thi/`. Id đề lấy theo thư mục (`toan/chuong-4-de-1` → `toan-chuong-4-de-1`), muốn khác thì thêm `--id`.
 - `--kho`: mã thư mục trong Kho đề để xếp đề vào. Chưa có thì công cụ tạo thư mục mới, vào trang admin đổi tên cho đẹp.
 - Thêm `--thoi-gian 45` nếu đề không phải 90 phút.
+- File đề có kèm bảng đáp án / lời giải ở cuối: công cụ tự nhận ra trang đó, không cắt và bỏ nó khỏi `de.pdf` học sinh tải.
+  Nhận sai thì chỉ rõ bằng `--trang-dap-an <trang bắt đầu, đếm từ 1>` (`0` = file không có đáp án).
+- `--ten-kho "Chương 4"`: tên hiển thị khi phải tạo thư mục Kho đề mới. `--ghi-chu "..."`: ghi chú ở đầu `de.js` (vd nguồn đáp án).
 - Điểm: đủ 12/4/6 câu thì 0,25 và 0,5 điểm một câu. Số câu khác thì chia sao cho Phần I và Phần III mỗi phần 3 điểm, cả đề vẫn 10.
 
 Công cụ chỉ tạo đề khi số câu dò được ở từng phần **khớp** với file đáp án, không khớp thì bỏ qua đề đó và báo.
@@ -71,10 +85,11 @@ Lệnh này quét mọi `de.pdf` trong `de-thi/`. Có file nào bị thì chạy
 
 | File | Việc |
 |---|---|
-| `cat_de.py` | chương trình chính (3 lệnh `dap-an`, `cat`, `kiem-pdf`) |
+| `cat_de.py` | chương trình chính (lệnh `do`, `dap-an`, `cat`, `kiem-pdf`) |
 | `ve-trang.swift` | vẽ trang PDF ra ảnh và đọc chữ bằng Vision |
 | `doc-chu.swift` | in lớp chữ của PDF (để dò đáp án ẩn) |
 | `phang-trang-cuoi.swift` | thay trang cuối PDF bằng ảnh |
+| `lay-trang.swift` | giữ N trang đầu PDF (bỏ trang đáp án ở cuối) |
 | `mau/` | mẫu chữ "Câu", "PHẦN", "Phần" in đậm để dò vị trí |
 | `dap-an/` | file đáp án đã soát của từng bộ đề |
 | `.lam-viec/` | ảnh trang, ảnh xem lại, file Swift đã dịch (không đưa lên git) |

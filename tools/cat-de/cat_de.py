@@ -10,10 +10,11 @@ Xem hướng dẫn đầy đủ trong tools/cat-de/README.md.
   python3 tools/cat-de/cat_de.py cat     --de "<file đề, {n}>" --dap-an dapan.json \
           --thu-muc "toan/chuong-1-2-3-de-{n}" --ten "[CHƯƠNG 1+2+3] - ĐỀ {n}" --kho chuong-1-2-3 4-24
   python3 tools/cat-de/cat_de.py kiem-pdf [--sua]
+  python3 tools/cat-de/cat_de.py do      --de "<file đề>"        # chỉ dò: số câu từng phần, trang đáp án
 
 Cần: macOS (PDFKit, Vision, swiftc có sẵn khi cài Xcode Command Line Tools), python3, numpy, Pillow.
 """
-import argparse, json, os, re, shutil, subprocess, sys
+import argparse, hashlib, json, os, re, shutil, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from numpy.lib.stride_tricks import sliding_window_view
@@ -39,10 +40,33 @@ def ve_trang(pdf, ra, chi_trang_cuoi=False):
         subprocess.run([cong_cu("ve-trang"), pdf, ra] + (["cuoi"] if chi_trang_cuoi else []), check=True, stdout=subprocess.DEVNULL)
     return json.load(open(os.path.join(ra, "ocr.json")))
 
+def thu_muc_lam(pdf, tien_to):
+    """Thư mục ảnh trang riêng cho từng file PDF (khác file thì khác thư mục, không dùng nhầm ảnh cũ)."""
+    ma = hashlib.md5(os.path.abspath(pdf).encode()).hexdigest()[:8]
+    return os.path.join(LAM, f"{tien_to}-{ma}")
+
+DAU_DAP_AN = re.compile(r"BẢNG ĐÁP ÁN|ĐÁP ÁN (VÀ|&|CHI TIẾT|THAM KHẢO|ĐỀ|PH)|^ĐÁP ÁN$|LỜI GIẢI|HƯỚNG DẪN GIẢI|HƯỚNG DẪN CHẤM")
+
+def tim_trang_dap_an(ocr):
+    """Trang (đếm từ 0) bắt đầu phần đáp án / lời giải nằm cuối file đề, None nếu không có.
+    Chỉ xét chữ IN HOA (dòng "Đáp án: ....." để học sinh điền không tính)."""
+    for p in ocr[1:]:
+        for l in p["lines"]:
+            if DAU_DAP_AN.search(l["t"].strip()): return p["page"]
+    return None
+
+def so_trang_de(ocr, chon):
+    """Số trang đầu là đề. chon: 'tu-dong' | số trang (đếm từ 1) bắt đầu đáp án | 0 = không có đáp án."""
+    if chon == "tu-dong":
+        t = tim_trang_dap_an(ocr)
+        return len(ocr) if t is None else t
+    chon = int(chon)
+    return len(ocr) if chon <= 0 else chon - 1
+
 def so_de(chuoi):
     """'4-24' hoặc '4 5 9' -> [4, 5, ..., 24]"""
     kq = []
-    for phan in chuoi:
+    for phan in (chuoi or ["1"]):
         for m in phan.split(","):
             if "-" in m:
                 a, b = map(int, m.split("-")); kq += list(range(a, b + 1))
@@ -70,7 +94,7 @@ def tim(img, mau, y_tu, y_den, x_tu=140, x_den=190, nguong=0.6):
         if all(abs(y - o) > 30 for o in out): out.append(int(y))
     return sorted(y + y_tu for y in out)
 
-def phan_tich(thu_muc, ocr, nguong_cau):
+def phan_tich(thu_muc, ocr, nguong_cau, them_ocr=False):
     """Các mốc theo thứ tự đọc: (trang, y, 'cau' | 'phan' | 'het')."""
     trang, moc = [], []
     for p in ocr:
@@ -86,6 +110,11 @@ def phan_tich(thu_muc, ocr, nguong_cau):
             doc_duoc = [l["t"] for l in p["lines"] if abs(l["y"] - y) < 18 and l["x"] < 260]
             if doc_duoc and not any(LA_CAU.match(t) for t in doc_duoc): continue
             moc.append((i, y, "cau"))
+        # dự phòng cho đề khác font: dòng OCR đọc được "Câu <số>" ở lề trái mà mẫu ảnh không bắt được
+        for l in (p["lines"] if them_ocr else []):
+            if l["x"] < 260 and tren <= l["y"] < duoi and re.match(r"^\W{0,2}C\S{1,2}u\s*\d+\s*[:.]", l["t"]):
+                y = int(l["y"])
+                if not any(m[0] == i and m[2] == "cau" and abs(m[1] - y) < 25 for m in moc): moc.append((i, y, "cau"))
         phan = tim(img, MAU["phan"], tren, duoi, nguong=0.55) + tim(img, MAU["phan2"], tren, duoi, nguong=0.55)
         phan += [int(l["y"]) for l in p["lines"] if re.match(r"^(PHẦN|Phần)\s+I", l["t"]) and l["x"] < 260]
         phan = sorted(phan); phan = [y for k, y in enumerate(phan) if k == 0 or y - phan[k - 1] > 30]
@@ -94,6 +123,9 @@ def phan_tich(thu_muc, ocr, nguong_cau):
     moc.sort(key=lambda m: (m[0], m[1]))
     moc = [m for m in moc if not (m[2] == "cau" and any(o[2] == "phan" and o[0] == m[0] and abs(o[1] - m[1]) < 20 for o in moc))]
     return trang, moc
+
+# Thử lần lượt: mẫu ảnh với ngưỡng giảm dần, cuối cùng thêm dòng OCR đọc được "Câu <số>" (đề khác font)
+CACH_DO = [(0.5, False), (0.45, False), (0.4, False), (0.5, True)]
 
 def dem_theo_phan(moc):
     dem = []
@@ -193,7 +225,7 @@ def tao_de_js(n, a, p1, p2, p3):
     L3 = ",\n".join(f'    {{ hinh: "p3-{i+1:02d}.png", dapAn: {viet_so(v)} }}' for i, v in enumerate(p3))
     ten = a.ten.format(n=n)
     return f'''/* {ten} · {a.mon}
-   Cắt ảnh tự động bằng tools/cat-de từ file PDF đề, đáp án lấy từ bảng đáp án trong file ĐA.
+   Cắt ảnh tự động bằng tools/cat-de từ file PDF đề.{(chr(10) + "   " + a.ghi_chu) if a.ghi_chu else ""}
    Mỗi câu là một ảnh cắt từ de.pdf. Muốn sửa đáp án thì đổi dapAn bên dưới. */
 
 themDe({{
@@ -220,7 +252,7 @@ themDe({{
 }});
 '''
 
-def them_vao_danh_sach(cac_thu_muc, cac_id, ma_kho):
+def them_vao_danh_sach(cac_thu_muc, cac_id, ma_kho, ten_kho=None):
     p = os.path.join(GOC, "de-thi/danh-sach.js"); s = open(p, encoding="utf-8").read()
     moi = [t for t in cac_thu_muc if f'"{t}"' not in s]
     if moi:
@@ -241,8 +273,8 @@ def them_vao_danh_sach(cac_thu_muc, cac_id, ma_kho):
             if r: return r
     t = tim_thu_muc(kho)
     if not t:
-        t = {"ten": ma_kho, "ma": ma_kho, "de": [], "con": []}; kho.append(t)
-        print(f"  kho-de.js: tạo thư mục mới \"{ma_kho}\" (đổi tên trong trang admin)")
+        t = {"ten": ten_kho or ma_kho, "ma": ma_kho, "de": [], "con": []}; kho.append(t)
+        print(f"  kho-de.js: tạo thư mục mới \"{t['ten']}\" (mã {ma_kho})")
     moi = [i for i in cac_id if i not in t["de"]]
     t["de"] += moi
     open(p, "w", encoding="utf-8").write(s[:dau] + json.dumps(kho, ensure_ascii=False, indent=2) + s[cuoi + 1:])
@@ -257,11 +289,15 @@ def lenh_cat(a):
         if not da: print(f"Đề {n}: thiếu đáp án trong {a.dap_an}, bỏ qua"); continue
         p1, p2, p3 = da
         can = [len(p1), len(p2), len(p3)]
-        tm = os.path.join(LAM, f"de-{n}")
+        tm = thu_muc_lam(pdf, "de")
         ocr = ve_trang(pdf, tm)
+        so_trang = so_trang_de(ocr, a.trang_dap_an)
+        if so_trang < len(ocr):
+            print(f"Đề {n}: trang {so_trang + 1}-{len(ocr)} là đáp án/lời giải -> không cắt, bỏ khỏi file PDF học sinh tải")
+        ocr = ocr[:so_trang]
         # dò "Câu" với ngưỡng giảm dần tới khi số câu từng phần khớp bảng đáp án
-        for nguong in (0.5, 0.45, 0.4):
-            trang, moc = phan_tich(tm, ocr, nguong)
+        for nguong, them_ocr in CACH_DO:
+            trang, moc = phan_tich(tm, ocr, nguong, them_ocr)
             if dem_theo_phan(moc) == can: break
         dem = dem_theo_phan(moc)
         if dem != can:
@@ -272,7 +308,10 @@ def lenh_cat(a):
         os.makedirs(ra, exist_ok=True)
         for f in os.listdir(ra):
             if re.match(r"p\d-\d\d\.png$", f): os.remove(os.path.join(ra, f))
-        shutil.copyfile(pdf, os.path.join(ra, "de.pdf"))
+        if so_trang < len(ve_trang(pdf, tm)):
+            subprocess.run([cong_cu("lay-trang"), pdf, os.path.join(ra, "de.pdf"), str(so_trang)], check=True)
+        else:
+            shutil.copyfile(pdf, os.path.join(ra, "de.pdf"))
         dem_phan = {1: 0, 2: 0, 3: 0}; xem = []
         for ph, anh in cau:
             dem_phan[ph] += 1; i = dem_phan[ph]
@@ -283,7 +322,7 @@ def lenh_cat(a):
         tam_xem_lai(xem, os.path.join(LAM, f"xem-{n}.png"))
         cac_thu_muc.append(a.thu_muc.format(n=n)); cac_id.append(a.id.format(n=n))
         print(f"Đề {n}: xong {sum(can)} câu -> de-thi/{a.thu_muc.format(n=n)}  (xem lại: tools/cat-de/.lam-viec/xem-{n}.png)")
-    if cac_thu_muc: them_vao_danh_sach(cac_thu_muc, cac_id, a.kho)
+    if cac_thu_muc: them_vao_danh_sach(cac_thu_muc, cac_id, a.kho, a.ten_kho)
     print("Nhớ: xem các ảnh xem-*.png, rồi chạy  python3 tools/cat-de/cat_de.py kiem-pdf  trước khi đưa lên GitHub.")
 
 
@@ -310,7 +349,7 @@ def lenh_dap_an(a):
     goi_y = {}
     for n in so_de(a.so):
         pdf = a.da.format(n=n)
-        tm = os.path.join(LAM, f"da-{n}")
+        tm = thu_muc_lam(pdf, "da")
         ocr = ve_trang(pdf, tm, chi_trang_cuoi=True)
         trang = [f for f in os.listdir(tm) if f.startswith("page-")][0]
         im = Image.open(os.path.join(tm, trang))
@@ -321,6 +360,22 @@ def lenh_dap_an(a):
     with open(ra, "w", encoding="utf-8") as f:
         f.write("{\n" + ",\n".join(f'"{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in goi_y.items()) + "\n}\n")
     print(f"\nĐã ghi gợi ý vào {ra}.\nOCR hay đọc sai/lệch thứ tự: SOÁT LẠI từng đề với ảnh bang-*.png rồi lưu thành file đáp án (vd dapan.json).")
+
+
+# ---------------------------------------------------------------- lệnh "do"
+def lenh_do(a):
+    """Chỉ dò, không ghi gì vào de-thi: in số câu từng phần, trang đáp án, đường dẫn ảnh trang."""
+    for n in so_de(a.so):
+        pdf = a.de.format(n=n)
+        tm = thu_muc_lam(pdf, "de")
+        ocr = ve_trang(pdf, tm)
+        so_trang = so_trang_de(ocr, a.trang_dap_an)
+        print(f"Đề {n}: {pdf}")
+        print(f"  {len(ocr)} trang, ảnh: {tm}/page-<0..{len(ocr) - 1}>.png")
+        print(f"  đáp án/lời giải: " + (f"từ trang {so_trang + 1} (đếm từ 1)" if so_trang < len(ocr) else "không thấy trong file"))
+        for nguong, them_ocr in CACH_DO:
+            _, moc = phan_tich(tm, ocr[:so_trang], nguong, them_ocr)
+            print(f"  ngưỡng {nguong}{' + OCR' if them_ocr else ''}: số câu theo phần {dem_theo_phan(moc)}")
 
 
 # ---------------------------------------------------------------- lệnh "kiem-pdf"
@@ -351,7 +406,7 @@ def main():
     sub = ap.add_subparsers(dest="lenh", required=True)
     d = sub.add_parser("dap-an", help="vẽ trang bảng đáp án trong file ĐA và đoán đáp án")
     d.add_argument("--da", required=True, help='đường dẫn file ĐA, {n} là số đề')
-    d.add_argument("so", nargs="+", help="số đề, vd 4-24")
+    d.add_argument("so", nargs="*", help="số đề, vd 4-24 (bỏ trống nếu đường dẫn không có {n})")
     c = sub.add_parser("cat", help="cắt ảnh câu, tạo de.js, thêm vào danh sách")
     c.add_argument("--de", required=True, help='đường dẫn file đề, {n} là số đề')
     c.add_argument("--dap-an", required=True, help="file đáp án JSON đã soát")
@@ -359,14 +414,22 @@ def main():
     c.add_argument("--ten", required=True, help='tên đề, vd "[CHƯƠNG 4] - ĐỀ {n}"')
     c.add_argument("--id", help='id đề (mặc định: thư mục, đổi "/" thành "-")')
     c.add_argument("--kho", help="mã thư mục trong Kho đề để xếp đề vào (vd chuong-1-2-3)")
+    c.add_argument("--ten-kho", help="tên hiển thị khi phải tạo thư mục Kho đề mới (mặc định = mã)")
     c.add_argument("--mon", default="Toán")
+    c.add_argument("--ghi-chu", default="", help='ghi chú vào đầu de.js, vd "Đáp án lấy từ trang cuối file đề"')
     c.add_argument("--thoi-gian", type=int, default=90)
-    c.add_argument("so", nargs="+", help="số đề, vd 4-24")
+    c.add_argument("--trang-dap-an", default="tu-dong",
+                   help="trang (đếm từ 1) bắt đầu đáp án/lời giải trong file đề, 0 = không có (mặc định tự dò)")
+    c.add_argument("so", nargs="*", help="số đề, vd 4-24 (bỏ trống nếu đường dẫn không có {n})")
     k = sub.add_parser("kiem-pdf", help="tìm file đề còn chứa bảng đáp án (kể cả trong lớp chữ ẩn)")
     k.add_argument("--sua", action="store_true", help="thay trang cuối bằng ảnh để bỏ lớp chữ ẩn")
+    o = sub.add_parser("do", help="chỉ dò số câu và trang đáp án, không ghi gì")
+    o.add_argument("--de", required=True)
+    o.add_argument("--trang-dap-an", default="tu-dong")
+    o.add_argument("so", nargs="*")
     a = ap.parse_args()
     if a.lenh == "cat" and not a.id: a.id = a.thu_muc.replace("/", "-")
-    {"dap-an": lenh_dap_an, "cat": lenh_cat, "kiem-pdf": lenh_kiem_pdf}[a.lenh](a)
+    {"dap-an": lenh_dap_an, "cat": lenh_cat, "kiem-pdf": lenh_kiem_pdf, "do": lenh_do}[a.lenh](a)
 
 if __name__ == "__main__":
     main()
