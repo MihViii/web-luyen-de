@@ -49,6 +49,84 @@ function luuTam() {
   } catch (e) { /* trình duyệt chặn lưu trữ thì thôi, không ảnh hưởng làm bài */ }
 }
 
+/* ---- Bài đã làm trên máy này (chỉ lưu trong trình duyệt, không cần mật khẩu) ---- */
+
+const KHOA_LICH_SU = "phong-luyen-de:da-lam";
+const SO_BAI_GIU_LAI = 60;
+
+function docLichSu() {
+  try {
+    const ds = JSON.parse(localStorage.getItem(KHOA_LICH_SU));
+    return Array.isArray(ds) ? ds : [];
+  } catch (e) { return []; }
+}
+
+function luuVaoLichSu() {
+  const kq = trangThai.ketQua;
+  const ban = {
+    maDe: trangThai.de.id, tenDe: trangThai.de.ten, hoTen: trangThai.hoTen,
+    nopLuc: kq.nopLuc, giayDaLam: kq.giayDaLam, doHetGio: kq.doHetGio, baiLam: trangThai.baiLam
+  };
+  const ds = [ban, ...docLichSu()].slice(0, SO_BAI_GIU_LAI);
+  // Đầy bộ nhớ thì bỏ bớt bài cũ nhất rồi thử lại
+  while (ds.length) {
+    try { localStorage.setItem(KHOA_LICH_SU, JSON.stringify(ds)); return; }
+    catch (e) { ds.pop(); }
+  }
+}
+
+const ngayGioNgan = (iso) => {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const hai = (n) => String(n).padStart(2, "0");
+  return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()} ${hai(d.getHours())}:${hai(d.getMinutes())}`;
+};
+
+// Vẽ danh sách bài đã làm vào khung "noi". chiCacDe: chỉ hiện bài của các đề này (null = mọi đề).
+function veLichSu(noi, chiCacDe, tieuDe) {
+  const theoId = new Map(DANH_SACH_DE.map((d) => [d.id, d]));
+  const ds = docLichSu()
+    .map((b, viTri) => ({ ...b, viTri }))
+    .filter((b) => theoId.has(b.maDe) && (!chiCacDe || chiCacDe.includes(b.maDe)));
+  if (!ds.length) { noi.innerHTML = ""; return; }
+  noi.innerHTML = `
+    <details class="thu-muc-hs lich-su">
+      <summary><span class="ten-thu-muc">${tieuDe}</span><span class="dem-cau">${ds.length} lần</span></summary>
+      <div class="ruot-thu-muc-hs">
+        <p class="goi-y">Chỉ máy này thấy được. Làm trên máy khác hoặc xóa dữ liệu trình duyệt thì không còn ở đây.</p>
+        ${ds.map((b) => {
+          const de = theoId.get(b.maDe);
+          const kq = chamBai(de, b.baiLam);
+          return `<button type="button" class="dong-lich-su" data-vi-tri="${b.viTri}">
+            <span class="ls-ten">${anToan(de.ten)}</span>
+            <span class="ls-phu">${anToan(b.hoTen || "")} · ${ngayGioNgan(b.nopLuc)}</span>
+            <strong class="ls-diem">${vietSo(kq.tong)}/${vietSo(diemToiDa(de))}</strong>
+          </button>`;
+        }).join("")}
+      </div>
+    </details>`;
+}
+
+function moBaiTrongLichSu(viTri) {
+  const b = docLichSu()[viTri];
+  const de = b && DANH_SACH_DE.find((d) => d.id === b.maDe);
+  if (!de) return;
+  trangThai.de = de;
+  trangThai.hoTen = b.hoTen || "";
+  trangThai.lop = "";
+  trangThai.baiLam = b.baiLam;
+  // Chấm lại theo đáp án hiện tại (lỡ MINHVI sửa đáp án sau khi em nộp)
+  trangThai.ketQua = { ...chamBai(de, b.baiLam), giayDaLam: b.giayDaLam, doHetGio: b.doHetGio, nopLuc: b.nopLuc };
+  veKetQua();
+  $("trang-thai-luu").textContent = "Bài làm lúc " + ngayGioNgan(b.nopLuc);
+}
+
+["lich-su-chon-de", "lich-su-thong-tin"].forEach((id) =>
+  $(id).addEventListener("click", (e) => {
+    const nut = e.target.closest(".dong-lich-su");
+    if (nut) moBaiTrongLichSu(Number(nut.dataset.viTri));
+  }));
+
 function xoaLuuTam() {
   try { localStorage.removeItem(KHOA_LUU_TAM); } catch (e) {}
 }
@@ -140,6 +218,7 @@ function moManThongTin() {
     `${de.phan3.length} câu trả lời ngắn. Thời gian ${de.thoiGian} phút, hết giờ bài tự nộp.` +
     (de.pdf ? " Bấm Bắt đầu làm bài thì mới tải được file PDF của đề." : "");
   $("loi-thong-tin").hidden = true;
+  veLichSu($("lich-su-thong-tin"), [de.id], "Bạn đã làm đề này");
   veOHoTen();
   hienMan("man-thong-tin");
   $("o-ho-ten").focus();
@@ -160,7 +239,10 @@ function veOHoTen() {
   o.replaceWith(chon);
 }
 
-$("nut-quay-lai").addEventListener("click", () => hienMan("man-chon-de"));
+$("nut-quay-lai").addEventListener("click", () => {
+  veLichSuChonDe();
+  hienMan("man-chon-de");
+});
 
 $("form-thong-tin").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -381,6 +463,7 @@ function nopBai(doHetGio) {
 
   trangThai.ketQua = { ...ketQua, giayDaLam, doHetGio, nopLuc: new Date().toISOString() };
   xoaLuuTam();
+  luuVaoLichSu();
   veKetQua();
   guiKetQuaLenMayChu();
 }
@@ -419,7 +502,16 @@ document.querySelector(".loc-ket-qua").addEventListener("click", (e) => {
 });
 
 $("nut-lam-lai").addEventListener("click", () => batDauLamBai());
-$("nut-ve-trang-chu").addEventListener("click", () => hienMan("man-chon-de"));
+$("nut-ve-trang-chu").addEventListener("click", () => {
+  veLichSuChonDe();
+  hienMan("man-chon-de");
+});
+
+// Ở màn chọn đề: mở bằng link thư mục thì chỉ hiện bài của các đề trong thư mục đó
+function veLichSuChonDe() {
+  const goc = MA_THU_MUC_TU_LINK && timThuMuc(cayDe().cay, MA_THU_MUC_TU_LINK);
+  veLichSu($("lich-su-chon-de"), goc ? tatCaDeTrong(goc).map((d) => d.id) : null, "Bài đã làm trên máy này");
+}
 
 /* ---- Gửi kết quả lên Google Sheet ---- */
 
@@ -530,9 +622,11 @@ DE_DA_TAI.then(() => {
     $("ten-lop-hoc").textContent = CAU_HINH.TEN_LOP_HOC;
     moDeTuLink();
   } else if (MA_THU_MUC_TU_LINK) {
+    veLichSuChonDe();
     moThuMucTuLink();
   } else {
     veDanhSachDe();
+    veLichSuChonDe();
     khoiPhucBaiDangLam();
   }
 });

@@ -1,2 +1,5 @@
 # File rác macOS tạo khi mở thư mục bằng Finder
 .DS_Store
+
+# Ảnh trang, ảnh xem lại của công cụ cắt đề
+tools/cat-de/.lam-viec/

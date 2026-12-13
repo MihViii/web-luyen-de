@@ -76,6 +76,17 @@ button { cursor: pointer; }
 .thu-muc-hs > summary .dem-cau { font: 400 14px var(--font-body); }
 .thu-muc-hs > summary:hover .ten-thu-muc { color: var(--accent); }
 .ruot-thu-muc-hs { display: grid; gap: 12px; padding: 0 18px 18px; }
+.lich-su { margin-top: 24px; }
+.lich-su .ruot-thu-muc-hs { gap: 6px; }
+.lich-su .goi-y { margin: 0 0 4px; }
+.dong-lich-su {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center;
+  width: 100%; text-align: left; padding: 10px 14px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: inherit; font: inherit;
+}
+.dong-lich-su:hover { border-color: var(--accent); }
+.dong-lich-su .ls-phu { grid-column: 1; color: var(--muted); font-size: 14px; }
+.dong-lich-su .ls-diem { grid-column: 2; grid-row: 1 / span 2; font-size: 18px; }
 .ruot-thu-muc-hs > .thu-muc-hs { background: transparent; border: 0; border-left: 2px solid var(--line); border-radius: 0; }
 .ruot-thu-muc-hs > .thu-muc-hs > summary { padding: 6px 12px; font-size: 16px; }
 .ruot-thu-muc-hs > .thu-muc-hs > .ruot-thu-muc-hs { padding: 4px 0 8px 16px; }

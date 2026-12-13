@@ -157,6 +157,8 @@ Mỗi câu là một ảnh cắt từ PDF, học sinh xem ảnh rồi chọn đ�
 
 Muốn sửa tên, đáp án sau khi lưu: vào trang admin, **Kho đề → Sửa** (xem mục "Sửa tên, đáp án đề"), hoặc mở `de.js` của đề đó, đổi giá trị `dapAn`. Trang tạo đề chạy hoàn toàn trên máy, file PDF không bị gửi lên mạng.
 
+**Nhiều đề cùng kiểu một lúc** (vd cả bộ 20 đề có file đáp án riêng): dùng công cụ dòng lệnh `tools/cat-de`, tự cắt câu và tạo đề hàng loạt. Xem [tools/cat-de/README.md](tools/cat-de/README.md).
+
 ### Cách 2: Gõ tay
 
 Mỗi đề là một thư mục trong `de-thi/`, chia theo môn (`toan/`, `ly/`, `hoa/`... tùy ý đặt):
