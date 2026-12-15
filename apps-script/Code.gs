@@ -12,6 +12,8 @@
    - doPost: trang học sinh gửi kết quả lên  -> thêm 1 dòng vào Sheet
    - doGet : trang thống kê xin dữ liệu      -> trả về toàn bộ kết quả,
              kể cả bài làm từng học sinh (bắt buộc đúng mật khẩu)
+           ?bxh=<mã đề>: bảng xếp hạng một đề cho học sinh xem sau khi nộp
+             (không cần mật khẩu, chỉ có tên, điểm, thời gian, bài làm của đề đó)
    ===================================================================== */
 
 const MAT_KHAU = "doi-mat-khau-nay"; // <-- ĐỔI THÀNH MẬT KHẨU CỦA BẠN
@@ -77,6 +79,7 @@ function doPost(e) {
 
 /* ---------- Trả dữ liệu cho trang thống kê ---------- */
 function doGet(e) {
+  if (e.parameter && e.parameter.bxh) return bangXepHang(String(e.parameter.bxh));
   if (!e.parameter || e.parameter.key !== MAT_KHAU) {
     return traVeJson({ ok: false, loi: "Sai mật khẩu" });
   }
@@ -89,6 +92,21 @@ function doGet(e) {
     chiTiet: docJson(r[12]),
     baiLam: docJson(r[13]) // đáp án học sinh đã chọn, để gia sư xem lại từng câu
   }));
+  return traVeJson({ ok: true, ketQua: dong });
+}
+
+/* ---------- Bảng xếp hạng một đề (công khai) ----------
+   Trả cả bài làm để trang học sinh chấm lại theo đáp án hiện tại (giống trang admin),
+   vì đáp án vốn đã nằm trong file đề công khai. Không trả lớp và các đề khác. */
+function bangXepHang(maDe) {
+  const giaTri = layTrangTinh().getDataRange().getValues();
+  const dong = giaTri.slice(1)
+    .filter((r) => String(r[3]) === maDe)
+    .map((r) => ({
+      nopLuc: r[0] instanceof Date ? r[0].toISOString() : String(r[0]),
+      hoTen: r[1], diem: r[6], giayDaLam: r[11],
+      baiLam: docJson(r[13])
+    }));
   return traVeJson({ ok: true, ketQua: dong });
 }
 

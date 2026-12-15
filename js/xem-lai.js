@@ -14,6 +14,41 @@ function anToan(chuoi) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// Bỏ dấu tiếng Việt, viết thường: để tìm và so tên không phân biệt dấu
+const boDau = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
+
+// Học sinh tự gõ tên mỗi lần một kiểu ("my anh", "Mỹ Anh", "PHAM MY ANH", "tuonggiang"...):
+// đưa về đúng tên trong CAU_HINH.DANH_SACH_HOC_SINH. Chỉ đổi khi khớp đúng một học sinh, không chắc thì giữ nguyên.
+function chuanHoaTen(ten) {
+  const ds = CAU_HINH.DANH_SACH_HOC_SINH || [];
+  const chu = (s) => boDau(String(s ?? "")).replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  const vao = chu(ten);
+  if (!vao.length) return ten;
+  const vaoLien = vao.join("");
+  const tenKhac = CAU_HINH.TEN_GOI_KHAC || {};
+  const khop = ds.filter((chuan) => {
+    const c = [...chu(chuan), ...(tenKhac[chuan] || []).flatMap(chu)], cLien = chu(chuan).join("");
+    return vaoLien === cLien
+      || vao.every((t) => c.includes(t))                         // gõ thiếu chữ / đảo thứ tự / kèm tên gọi khác: "Anh", "Giang Võ", "Mỹ Anh Mary"
+      || (vaoLien.length >= 4 && cLien.endsWith(vaoLien));       // gõ dính liền: "myanh", "tuonggiang"
+  });
+  return khop.length === 1 ? khop[0] : String(ten ?? "").trim().replace(/\s+/g, " ");
+}
+
+// Bài làm lưu trong Sheet có thể không khớp đề hiện tại (đề bị thêm/bớt câu sau khi học sinh nộp),
+// hoặc bị gửi bậy (ai cũng gửi được lên Apps Script). Giữ lại giá trị hợp lệ, chỗ thiếu coi như bỏ trống.
+function chuanHoaBaiLam(de, bl) {
+  const p1 = (bl && bl.phan1) || [], p2 = (bl && bl.phan2) || [], p3 = (bl && bl.phan3) || [];
+  return {
+    phan1: de.phan1.map((_, i) => (CHU_CAI.includes(p1[i]) ? p1[i] : null)),
+    phan2: de.phan2.map((cau, i) => cau.y.map((_, j) => {
+      const v = Array.isArray(p2[i]) ? p2[i][j] : null;
+      return typeof v === "boolean" ? v : null;
+    })),
+    phan3: de.phan3.map((_, i) => (p3[i] == null ? "" : String(p3[i])))
+  };
+}
+
 // 0.17 -> "0,17" cho đúng kiểu viết Việt Nam
 function vietSo(so) {
   return String(so).replace(".", ",");

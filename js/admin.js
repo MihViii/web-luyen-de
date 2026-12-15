@@ -160,25 +160,7 @@ $("bang").closest("table").querySelector("thead").addEventListener("click", (e) 
   veLai();
 });
 
-/* ---------- Chuẩn hóa tên học sinh ---------- */
-
-// Học sinh tự gõ tên mỗi lần một kiểu ("my anh", "Mỹ Anh", "PHAM MY ANH", "tuonggiang"...):
-// đưa về đúng tên trong CAU_HINH.DANH_SACH_HOC_SINH. Chỉ đổi khi khớp đúng một học sinh, không chắc thì giữ nguyên.
-function chuanHoaTen(ten) {
-  const ds = CAU_HINH.DANH_SACH_HOC_SINH || [];
-  const chu = (s) => boDau(String(s ?? "")).replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
-  const vao = chu(ten);
-  if (!vao.length) return ten;
-  const vaoLien = vao.join("");
-  const tenKhac = CAU_HINH.TEN_GOI_KHAC || {};
-  const khop = ds.filter((chuan) => {
-    const c = [...chu(chuan), ...(tenKhac[chuan] || []).flatMap(chu)], cLien = chu(chuan).join("");
-    return vaoLien === cLien
-      || vao.every((t) => c.includes(t))                         // gõ thiếu chữ / đảo thứ tự / kèm tên gọi khác: "Anh", "Giang Võ", "Mỹ Anh Mary"
-      || (vaoLien.length >= 4 && cLien.endsWith(vaoLien));       // gõ dính liền: "myanh", "tuonggiang"
-  });
-  return khop.length === 1 ? khop[0] : String(ten ?? "").trim().replace(/\s+/g, " ");
-}
+/* ---------- Chuẩn hóa tên học sinh (chuanHoaTen nằm trong xem-lai.js) ---------- */
 
 function chuanHoaTenTatCa() {
   tatCaKetQua.forEach((r) => {
@@ -480,20 +462,6 @@ function veTomTat(de, bl, ct) {
     </div>`;
 }
 
-// Bài làm lưu trong Sheet có thể không khớp đề hiện tại (đề bị thêm/bớt câu sau khi học sinh nộp),
-// hoặc bị gửi bậy (ai cũng gửi được lên Apps Script). Giữ lại giá trị hợp lệ, chỗ thiếu coi như bỏ trống.
-function chuanHoaBaiLam(de, bl) {
-  const p1 = (bl && bl.phan1) || [], p2 = (bl && bl.phan2) || [], p3 = (bl && bl.phan3) || [];
-  return {
-    phan1: de.phan1.map((_, i) => (CHU_CAI.includes(p1[i]) ? p1[i] : null)),
-    phan2: de.phan2.map((cau, i) => cau.y.map((_, j) => {
-      const v = Array.isArray(p2[i]) ? p2[i][j] : null;
-      return typeof v === "boolean" ? v : null;
-    })),
-    phan3: de.phan3.map((_, i) => (p3[i] == null ? "" : String(p3[i])))
-  };
-}
-
 /* ---------- Kho đề: cây thư mục đề + link (không cần mật khẩu, danh sách đề vốn công khai) ---------- */
 // Cây lưu trong de-thi/kho-de.js; đọc/ghi bằng các hàm trong js/kho-de.js.
 //
@@ -509,7 +477,6 @@ const thuMucDangMo = new Set(); // mã các thư mục đang mở, để vẽ l�
 let demKhoa = 0;
 const MO_CHUA_XEP = "__chua-xep";
 
-const boDau = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 const tenHien = (ten) => ten.trim() || "(chưa đặt tên)";
 const nutMoi = () => ({ k: ++demKhoa, ten: "", ma: "", de: [], an: [], con: [] });
 const demDe = (t) => t.de.length + t.con.reduce((tong, c) => tong + demDe(c), 0);

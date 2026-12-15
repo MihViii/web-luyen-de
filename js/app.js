@@ -119,6 +119,7 @@ function moBaiTrongLichSu(viTri) {
   trangThai.ketQua = { ...chamBai(de, b.baiLam), giayDaLam: b.giayDaLam, doHetGio: b.doHetGio, nopLuc: b.nopLuc };
   veKetQua();
   $("trang-thai-luu").textContent = "Bài làm lúc " + ngayGioNgan(b.nopLuc);
+  taiBangXepHang(true);
 }
 
 ["lich-su-chon-de", "lich-su-thong-tin"].forEach((id) =>
@@ -474,6 +475,8 @@ function veKetQua() {
   const de = trangThai.de;
   const kq = trangThai.ketQua;
   $("kq-ten-de").textContent = de.ten;
+  luotTaiXepHang++; // bỏ bảng xếp hạng đang tải của bài trước (nếu có)
+  $("bang-xep-hang").innerHTML = "";
 
   // veBangDiem, veXemLai nằm trong js/xem-lai.js (dùng chung với trang thống kê)
   $("bang-diem").innerHTML = veBangDiem(de, kq, `
@@ -553,12 +556,99 @@ async function guiKetQuaLenMayChu() {
     if (!duLieu.ok) throw new Error(duLieu.loi || "Máy chủ báo lỗi");
     o.classList.add("ok");
     o.textContent = "Đã gửi kết quả cho MINHVI";
+    taiBangXepHang(true);
   } catch (loi) {
     console.error(loi);
     o.classList.add("loi");
     o.innerHTML = 'Chưa gửi được kết quả. <button type="button" class="nut" id="nut-gui-lai">Gửi lại</button>';
     $("nut-gui-lai").addEventListener("click", guiKetQuaLenMayChu);
+    taiBangXepHang(false); // vẫn cho xem bảng, kèm bài vừa làm (chưa lên máy chủ)
   }
+}
+
+/* ---- Bảng xếp hạng của đề vừa làm ----
+   Lấy mọi lượt làm đề này từ Apps Script (?bxh=<mã đề>, không cần mật khẩu), chấm lại theo đáp án hiện tại
+   giống trang admin, gom theo học sinh (chuanHoaTen trong xem-lai.js). Xếp theo điểm LẦN LÀM ĐẦU,
+   vì làm lại sau khi đã biết câu nào sai thì dễ hơn; bằng điểm thì ai làm nhanh hơn đứng trên. */
+
+let luotTaiXepHang = 0; // học sinh bấm qua lại nhanh thì bỏ kết quả của lần tải cũ
+
+// daGui: bài vừa làm đã nằm trên máy chủ chưa. Chưa thì tự thêm vào để học sinh vẫn thấy mình đứng đâu.
+async function taiBangXepHang(daGui) {
+  const noi = $("bang-xep-hang");
+  const de = trangThai.de;
+  if (!CAU_HINH.LINK_APPS_SCRIPT) { noi.innerHTML = ""; return; }
+  const luot = ++luotTaiXepHang;
+  const baiNay = { hoTen: trangThai.hoTen, nopLuc: trangThai.ketQua.nopLuc, giayDaLam: trangThai.ketQua.giayDaLam, baiLam: trangThai.baiLam };
+  noi.innerHTML = veKhungXepHang(`<p class="goi-y">Đang tải bảng xếp hạng…</p>`);
+  try {
+    const url = CAU_HINH.LINK_APPS_SCRIPT + "?bxh=" + encodeURIComponent(de.id);
+    const duLieu = await (await fetch(url)).json();
+    if (luot !== luotTaiXepHang) return;
+    // Code.gs cũ chưa có ?bxh: trả "Sai mật khẩu". Bấm thử lại cũng vô ích nên báo luôn.
+    if (!duLieu.ok) {
+      noi.innerHTML = veKhungXepHang(`<p class="goi-y">Bảng xếp hạng chưa mở. Bạn quay lại sau nhé.</p>`);
+      return;
+    }
+    const ds = Array.isArray(duLieu.ketQua) ? duLieu.ketQua : [];
+    noi.innerHTML = veKhungXepHang(veBangXepHang(de, daGui ? ds : [...ds, baiNay]));
+  } catch (loi) {
+    if (luot !== luotTaiXepHang) return;
+    console.error(loi);
+    noi.innerHTML = veKhungXepHang(`<p class="goi-y">Chưa xem được bảng xếp hạng.
+      <button type="button" class="nut nut-nho" id="nut-tai-xep-hang">Thử lại</button></p>`);
+    $("nut-tai-xep-hang").addEventListener("click", () => taiBangXepHang(daGui));
+  }
+}
+
+const veKhungXepHang = (ruot) => `<section class="xep-hang"><h2>Bảng xếp hạng đề này</h2>${ruot}</section>`;
+
+function veBangXepHang(de, cacLuot) {
+  const khoa = (ten) => boDau(String(ten ?? "").trim()).replace(/\s+/g, " ");
+  const hocSinh = new Map(); // khóa tên -> { ten, cacLan: [{ diem, giay, nopLuc }] }
+  cacLuot.forEach((r) => {
+    const ten = chuanHoaTen(r.hoTen);
+    if (!String(ten ?? "").trim()) return;
+    const diem = r.baiLam ? chamBai(de, chuanHoaBaiLam(de, r.baiLam)).tong : Number(r.diem) || 0;
+    const hs = hocSinh.get(khoa(ten)) || { ten, cacLan: [] };
+    hs.cacLan.push({ diem, giay: Number(r.giayDaLam) || 0, nopLuc: String(r.nopLuc || "") });
+    hocSinh.set(khoa(ten), hs);
+  });
+
+  const hang = [...hocSinh.values()].map((hs) => {
+    hs.cacLan.sort((a, b) => (a.nopLuc < b.nopLuc ? -1 : 1));
+    return { ...hs, dau: hs.cacLan[0], caoNhat: Math.max(...hs.cacLan.map((l) => l.diem)) };
+  }).sort((a, b) => b.dau.diem - a.dau.diem || a.dau.giay - b.dau.giay);
+
+  if (!hang.length) return `<p class="goi-y">Chưa có ai làm đề này.</p>`;
+
+  const toi = khoa(chuanHoaTen(trangThai.hoTen));
+  const toiDa = vietSo(diemToiDa(de));
+  let thuHang = 0;
+  const dong = hang.map((hs, i) => {
+    const truoc = hang[i - 1];
+    if (!truoc || truoc.dau.diem !== hs.dau.diem || truoc.dau.giay !== hs.dau.giay) thuHang = i + 1; // bằng cả điểm lẫn giờ thì đồng hạng
+    const lamLai = hs.cacLan.length > 1
+      ? `<small class="xh-lam-lai">Làm ${hs.cacLan.length} lần${hs.caoNhat > hs.dau.diem ? `, cao nhất ${vietSo(hs.caoNhat)}` : ""}</small>` : "";
+    return `<tr${khoa(hs.ten) === toi ? ` class="la-toi"` : ""}>
+      <td class="xh-hang">${thuHang <= 3 ? `<span class="huy-chuong h${thuHang}">${thuHang}</span>` : thuHang}</td>
+      <td class="xh-ten">${anToan(hs.ten)}${khoa(hs.ten) === toi ? " <small class=\"xh-ban\">(bạn)</small>" : ""}${lamLai}</td>
+      <td class="xh-gio">${dinhDangThoiGian(hs.dau.giay)}</td>
+      <td class="xh-diem"><strong>${vietSo(hs.dau.diem)}</strong>/${toiDa}</td>
+    </tr>`;
+  }).join("");
+
+  // Học sinh trong danh sách lớp mà chưa làm
+  const daLam = new Set(hang.map((hs) => khoa(hs.ten)));
+  const chuaLam = (CAU_HINH.DANH_SACH_HOC_SINH || []).filter((ten) => !daLam.has(khoa(ten)));
+
+  return `
+    <p class="goi-y">${hang.length} bạn đã làm. Xếp theo điểm lần làm đầu tiên, bằng điểm thì ai làm nhanh hơn đứng trên.</p>
+    <table class="bang-xep-hang">
+      <thead><tr><th>#</th><th>Họ tên</th><th>Thời gian</th><th>Điểm</th></tr></thead>
+      <tbody>${dong}</tbody>
+    </table>
+    ${chuaLam.length ? `<p class="goi-y">Chưa làm: ${chuaLam.map(anToan).join(", ")}</p>` : ""}`;
 }
 
 /* ================= KHỞI ĐỘNG ================= */

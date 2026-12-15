@@ -219,6 +219,35 @@ button { cursor: pointer; }
 .trang-thai-luu.ok { color: var(--good); }
 .trang-thai-luu.loi { color: var(--red); }
 
+/* Bảng xếp hạng của đề (màn kết quả) */
+.xep-hang {
+  display: grid; gap: 10px; padding: 20px 24px; margin-bottom: 28px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.xep-hang h2 { font-size: 20px; }
+.xep-hang .goi-y { margin: 0; font-size: 14px; color: var(--muted); }
+.bang-xep-hang { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bang-xep-hang th { text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.bang-xep-hang td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.bang-xep-hang tr:last-child td { border-bottom: 0; }
+.bang-xep-hang .xh-hang { width: 1%; text-align: center; font: 600 15px var(--font-mono); color: var(--muted); }
+.bang-xep-hang .xh-ten small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.bang-xep-hang .xh-lam-lai { display: block; }
+.bang-xep-hang .xh-gio { font: 14px var(--font-mono); color: var(--muted); white-space: nowrap; }
+.bang-xep-hang .xh-diem { text-align: right; white-space: nowrap; font: 14px var(--font-mono); color: var(--muted); }
+.bang-xep-hang .xh-diem strong { font-size: 18px; color: var(--ink); }
+.bang-xep-hang th:last-child { text-align: right; }
+.bang-xep-hang tr.la-toi td { background: var(--accent-soft); }
+.bang-xep-hang tr.la-toi .xh-ten { font-weight: 600; }
+.huy-chuong { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 14px; }
+.huy-chuong.h1 { background: #c99a06; }
+.huy-chuong.h2 { background: #8a94a6; }
+.huy-chuong.h3 { background: #b06a3b; }
+@media (max-width: 600px) {
+  .xep-hang { padding: 16px; }
+  .bang-xep-hang td, .bang-xep-hang th { padding-left: 6px; padding-right: 6px; }
+}
+
 .loc-ket-qua { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .loc-ket-qua button { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
 .loc-ket-qua button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
