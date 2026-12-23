@@ -75,5 +75,15 @@ const KHO_DE = [
       "toan-chuong-1-2-3-de-24"
     ],
     "con": []
+  },
+  {
+    "ten": "ĐỀ SỞ CUỐI KÌ 1",
+    "ma": "de-so-cuoi-ki-1",
+    "de": [
+      "toan-cuoi-ki-1-so-ha-noi-2026-2027",
+      "toan-cuoi-ki-1-so-quang-ninh-2026-2027",
+      "toan-cuoi-ki-1-so-tp-hcm-2026-2027"
+    ],
+    "con": []
   }
 ];
