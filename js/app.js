@@ -435,8 +435,10 @@ function chayDongHo() {
       nopBai(true);
     }
   };
-  capNhat();
+  // Bật bộ đếm trước rồi mới cập nhật: mở lại bài đã quá giờ thì capNhat nộp bài ngay,
+  // bật sau sẽ còn bộ đếm chạy sót và nộp thêm lần nữa
   trangThai.boDem = setInterval(capNhat, 1000);
+  capNhat();
 }
 
 /* ---- Nộp bài ---- */
