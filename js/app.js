@@ -458,6 +458,13 @@ $("nut-nop").addEventListener("click", () => {
 $("xn-huy").addEventListener("click", () => { $("hop-xac-nhan").hidden = true; });
 $("xn-dong-y").addEventListener("click", () => { $("hop-xac-nhan").hidden = true; nopBai(false); });
 
+// Chưa trả lời câu nào (vd mở đề rồi bỏ đó tới hết giờ)
+function laBaiTrong(baiLam) {
+  return baiLam.phan1.every((v) => v === null) &&
+    baiLam.phan2.every((y) => y.every((v) => v === null)) &&
+    baiLam.phan3.every((v) => !v.trim());
+}
+
 function nopBai(doHetGio) {
   clearInterval(trangThai.boDem);
   const de = trangThai.de;
@@ -466,6 +473,13 @@ function nopBai(doHetGio) {
 
   trangThai.ketQua = { ...ketQua, giayDaLam, doHetGio, nopLuc: new Date().toISOString() };
   xoaLuuTam();
+  // Bài trống thì không gửi, không lưu: khỏi thành một lần làm 0 điểm trong Sheet và bảng xếp hạng
+  if (laBaiTrong(trangThai.baiLam)) {
+    veKetQua();
+    $("trang-thai-luu").textContent = "Bạn chưa làm câu nào nên bài này không được gửi và không tính điểm";
+    taiBangXepHang(true);
+    return;
+  }
   luuVaoLichSu();
   veKetQua();
   guiKetQuaLenMayChu();

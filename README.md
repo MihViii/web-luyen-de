@@ -73,7 +73,7 @@ Lúc này trang chạy ở **chế độ thử**: làm bài, chấm điểm bìn
    LINK_APPS_SCRIPT: "https://script.google.com/macros/s/.../exec",
    ```
 
-Thử làm một bài và nộp: trong Sheet sẽ xuất hiện trang tính **KetQua** với một dòng mới.
+Thử làm một bài và nộp: trong Sheet sẽ xuất hiện trang tính **KetQua** với một dòng mới. Bài chưa trả lời câu nào thì không được gửi, nên nhớ chọn ít nhất một câu.
 
 > Mỗi lần **sửa Code.gs**, phải vào **Triển khai → Quản lý các bản triển khai → sửa (bút chì) → Phiên bản: Phiên bản mới → Triển khai** thì thay đổi mới có hiệu lực. Link giữ nguyên.
 
