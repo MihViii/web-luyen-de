@@ -40,6 +40,12 @@ python3 tools/cat-de/cat_de.py do --de "<file đề.pdf>"
 Lệnh in số trang, đường dẫn ảnh từng trang, trang bắt đầu đáp án/lời giải (nếu có), và số câu dò được ở từng phần.
 **Xem ảnh các trang** (Read ảnh page-N.png, thu nhỏ nếu cần) để biết chắc file có đáp án hay không và có bao nhiêu câu.
 
+**Một đề có nhiều mã đề thì chỉ lấy 1 mã** (các mã thường cùng bộ câu hỏi, chỉ đảo thứ tự):
+- Chọn mã có lời giải chi tiết, không có thì mã có bảng đáp án đầy đủ. Lấy đáp án đúng cột của mã đó, ghi mã vào `--ghi-chu`.
+- Chỉ cắt các trang của mã đó, file `de.pdf` cũng chỉ giữ các trang này.
+- So vài câu giữa các mã trước. Nếu nội dung khác hẳn nhau (không phải đảo câu) thì hỏi người dùng có lấy thêm không.
+- Khi liệt kê đề cho người dùng chọn, không đếm mỗi mã là một đề.
+
 ## 3. Lấy đáp án: ba trường hợp
 
 Ghi đáp án vào `tools/cat-de/dap-an/<mã thư mục>.json`, khoá là số đề (`"1"` khi đường dẫn không có `{n}`):
