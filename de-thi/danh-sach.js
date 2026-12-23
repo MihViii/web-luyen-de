@@ -82,4 +82,5 @@ const DANH_SACH_THU_MUC_DE = [
   "toan/cuoi-ki-1-so-ha-noi-2026-2027",
   "toan/cuoi-ki-1-so-quang-ninh-2026-2027",
   "toan/cuoi-ki-1-so-tp-hcm-2026-2027",
+  "toan/cuoi-ki-1-so-lang-son-2026-2027",
 ];
