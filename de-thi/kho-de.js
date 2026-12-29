@@ -86,7 +86,10 @@ const KHO_DE = [
       "toan-cuoi-ki-1-so-lang-son-2026-2027",
       "toan-cuoi-ki-1-so-khanh-hoa-2026-2027",
       "toan-cuoi-ki-1-so-vinh-long-2026-2027",
-      "toan-cuoi-ki-1-so-phu-tho-2026-2027"
+      "toan-cuoi-ki-1-so-phu-tho-2026-2027",
+      "toan-cuoi-ki-1-so-ca-mau-2026-2027",
+      "toan-cuoi-ki-1-so-hai-phong-2026-2027",
+      "toan-cuoi-ki-1-so-can-tho-2026-2027"
     ],
     "con": []
   }
