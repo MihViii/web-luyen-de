@@ -19,13 +19,11 @@ const CAU_HINH = {
   // Trang admin cũng gom các kiểu tên tự gõ cũ (thiếu dấu, chỉ gõ tên, viết hoa lung tung...) về đúng tên ở đây.
   // Có học sinh mới thì thêm tên vào. Để trống [] thì học sinh tự gõ tên như cũ.
   DANH_SACH_HOC_SINH: [
-    "Phạm Mỹ Anh",
     "Trần Phương Bình",
     "Võ Phạm Tường Giang"
   ],
 
   // Tên gọi khác / biệt danh học sinh hay gõ kèm hoặc gõ thay tên thật. Trang admin gộp về tên chính.
-  TEN_GOI_KHAC: {
-    "Phạm Mỹ Anh": ["Mary"]
-  }
+  // Ví dụ: "Nguyễn Văn An": ["Andy"]
+  TEN_GOI_KHAC: {}
 };

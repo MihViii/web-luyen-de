@@ -17,7 +17,7 @@ function anToan(chuoi) {
 // Bỏ dấu tiếng Việt, viết thường: để tìm và so tên không phân biệt dấu
 const boDau = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 
-// Học sinh tự gõ tên mỗi lần một kiểu ("my anh", "Mỹ Anh", "PHAM MY ANH", "tuonggiang"...):
+// Học sinh tự gõ tên mỗi lần một kiểu ("binh", "Phương Bình", "TRAN PHUONG BINH", "tuonggiang"...):
 // đưa về đúng tên trong CAU_HINH.DANH_SACH_HOC_SINH. Chỉ đổi khi khớp đúng một học sinh, không chắc thì giữ nguyên.
 function chuanHoaTen(ten) {
   const ds = CAU_HINH.DANH_SACH_HOC_SINH || [];
@@ -29,8 +29,8 @@ function chuanHoaTen(ten) {
   const khop = ds.filter((chuan) => {
     const c = [...chu(chuan), ...(tenKhac[chuan] || []).flatMap(chu)], cLien = chu(chuan).join("");
     return vaoLien === cLien
-      || vao.every((t) => c.includes(t))                         // gõ thiếu chữ / đảo thứ tự / kèm tên gọi khác: "Anh", "Giang Võ", "Mỹ Anh Mary"
-      || (vaoLien.length >= 4 && cLien.endsWith(vaoLien));       // gõ dính liền: "myanh", "tuonggiang"
+      || vao.every((t) => c.includes(t))                         // gõ thiếu chữ / đảo thứ tự / kèm tên gọi khác: "Bình", "Giang Võ"
+      || (vaoLien.length >= 4 && cLien.endsWith(vaoLien));       // gõ dính liền: "phuongbinh", "tuonggiang"
   });
   return khop.length === 1 ? khop[0] : String(ten ?? "").trim().replace(/\s+/g, " ");
 }

@@ -82,7 +82,7 @@ Thử làm một bài và nộp: trong Sheet sẽ xuất hiện trang tính **Ke
 Nộp bài xong, dưới ô điểm có **Bảng xếp hạng đề này**: những ai đã làm đề đó, điểm và thời gian làm. Học sinh đang xem được tô xanh, kèm dòng **Chưa làm** liệt kê các bạn trong `DANH_SACH_HOC_SINH` chưa làm đề. Mở lại bài cũ trong mục "Bài đã làm trên máy này" cũng thấy bảng.
 
 - Xếp theo điểm **lần làm đầu tiên** (làm lại sau khi biết câu nào sai thì dễ hơn), bằng điểm thì ai làm nhanh hơn đứng trên. Bạn nào làm nhiều lần thì ghi thêm "Làm 3 lần, cao nhất 9,5".
-- Tên được gom như trang admin (gõ "my anh" vẫn tính là Phạm Mỹ Anh), điểm được chấm lại theo đáp án hiện tại.
+- Tên được gom như trang admin (gõ "binh" vẫn tính là Trần Phương Bình), điểm được chấm lại theo đáp án hiện tại.
 - Bảng lấy dữ liệu bằng link `...exec?bxh=<id đề>`, **không cần mật khẩu**: chỉ trả tên, điểm, thời gian và bài làm của đúng đề đó (không có lớp, không có đề khác).
 - Cần Code.gs mới: mở Apps Script, dán thêm phần `bangXepHang` và dòng `if (e.parameter && e.parameter.bxh) ...` đầu hàm `doGet` từ file `apps-script/Code.gs` (đừng dán đè cả file, xem lưu ý mật khẩu bên dưới), rồi **triển khai phiên bản mới**. Chưa làm bước này thì học sinh thấy "Bảng xếp hạng chưa mở".
 
